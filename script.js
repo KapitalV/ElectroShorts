@@ -25,35 +25,11 @@
         });
       }
 
-      // Download / Notice Modal
+      // Action Notification Toast
       const notice = $('#notice');
       const noticeTitle = $('#notice-title');
       const noticeCopy = $('#notice-copy');
       const noticeClose = $('#notice-close');
-
-      const noticeMessages = {
-        download: [
-          'Windows x64 Installer',
-          'ElectroShorts v2.4 (Setup.exe) preview. Full release build ready for Windows 10 & 11 x64 systems with NVIDIA CUDA support.'
-        ],
-        github: [
-          'GitHub Source Preview',
-          'Open developer specifications and Python local worker pipeline are available in the creator documentation.'
-        ],
-      };
-
-      $$('[data-notice]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          const key = btn.dataset.notice;
-          const [title, copy] = noticeMessages[key] || ['Notice', 'Action triggered'];
-          noticeTitle.textContent = title;
-          noticeCopy.textContent = copy;
-          notice.classList.add('show');
-          clearTimeout(notice._timer);
-          notice._timer = setTimeout(() => notice.classList.remove('show'), 5000);
-        });
-      });
 
       if (noticeClose) {
         noticeClose.addEventListener('click', () => notice.classList.remove('show'));
@@ -498,6 +474,11 @@
       // Year
       const yearEl = $('#current-year');
       if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      // Hydrate evergreen Windows release download URLs & metadata
+      if (window.ElectroShortsRelease && typeof window.ElectroShortsRelease.hydrateWindowsDownloads === 'function') {
+        window.ElectroShortsRelease.hydrateWindowsDownloads();
+      }
 
       // Init
       selectClip(0);

@@ -3,11 +3,62 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { FALLBACK_RELEASE, LATEST_JSON_URL, resolveFromLatestJson } = require('./windows-release');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const HOST = '0.0.0.0'; // Bind to all interfaces for network access
 const BASE_DIR = __dirname;
 const RAZORPAY_API = 'https://api.razorpay.com/v1';
+const WINDOWS_RELEASE_CACHE_TTL_MS = 5 * 60 * 1000;
+const WINDOWS_FALLBACK_CACHE_TTL_MS = 60 * 1000;
+
+let windowsReleaseCache = { url: null, expiresAt: 0 };
+let pendingWindowsReleaseFetch = null;
+
+async function resolveLatestWindowsDownloadUrl() {
+  if (windowsReleaseCache.url && Date.now() < windowsReleaseCache.expiresAt) {
+    return windowsReleaseCache.url;
+  }
+  if (pendingWindowsReleaseFetch) {
+    return pendingWindowsReleaseFetch;
+  }
+
+  pendingWindowsReleaseFetch = (async () => {
+    try {
+      const response = await fetch(LATEST_JSON_URL, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'ElectroShorts-Web/1.0'
+        },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} from latest.json`);
+      }
+      const payload = await response.json();
+      const resolved = resolveFromLatestJson(payload);
+      if (!resolved) {
+        throw new Error('Missing windows-x86_64-msi URL in latest.json');
+      }
+      windowsReleaseCache = {
+        url: resolved.url,
+        expiresAt: Date.now() + WINDOWS_RELEASE_CACHE_TTL_MS
+      };
+      return resolved.url;
+    } catch (error) {
+      console.warn('Using fallback Windows .msi URL:', error.message);
+      windowsReleaseCache = {
+        url: FALLBACK_RELEASE.url,
+        expiresAt: Date.now() + WINDOWS_FALLBACK_CACHE_TTL_MS
+      };
+      return FALLBACK_RELEASE.url;
+    } finally {
+      pendingWindowsReleaseFetch = null;
+    }
+  })();
+
+  return pendingWindowsReleaseFetch;
+}
 
 function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -187,6 +238,26 @@ function getNetworkAddresses() {
 const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   let pathname = decodeURIComponent(urlObj.pathname);
+
+  if ((req.method === 'GET' || req.method === 'HEAD') && (pathname === '/download/windows' || pathname === '/download/windows/')) {
+    resolveLatestWindowsDownloadUrl()
+      .then(targetUrl => {
+        res.writeHead(302, {
+          Location: targetUrl,
+          'Cache-Control': 'no-cache'
+        });
+        res.end();
+      })
+      .catch(error => {
+        console.error('Windows download redirect error:', error.message);
+        res.writeHead(302, {
+          Location: FALLBACK_RELEASE.url,
+          'Cache-Control': 'no-cache'
+        });
+        res.end();
+      });
+    return;
+  }
 
   if (pathname.startsWith('/api/')) {
     handleApi(req, res, pathname).then(result => {

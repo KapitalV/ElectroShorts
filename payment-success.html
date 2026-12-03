@@ -13,6 +13,7 @@
     .payment-status-card h1 { margin: 8px 0 12px; font-family: var(--font-display); font-size: clamp(30px, 5vw, 42px); line-height: 1.15; }
     .payment-status-card p { color: var(--text-secondary); }
     .payment-status-note { margin: 12px 0 28px; }
+    .payment-status-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
   </style>
 </head>
 <body>
@@ -21,7 +22,19 @@
     <span class="section-kicker">Payment verified</span>
     <h1>Thank you for choosing ElectroShorts.</h1>
     <p class="payment-status-note">Your key is on the way to your registered email.</p>
-    <a class="btn btn-primary btn-lg" href="/">Back to ElectroShorts</a>
+    <div class="payment-status-actions">
+      <a class="btn btn-primary btn-lg" data-windows-download
+        href="https://github.com/KapitalV/videoclipper_desktop/releases/download/v1.1.2/ElectroShorts_1.1.2_x64_en-US.msi"
+        rel="noopener noreferrer">Download for Windows (x64)</a>
+      <a class="btn btn-secondary btn-lg" href="/">Back to ElectroShorts</a>
+    </div>
+    <div class="release-meta-note">
+      <span data-release-meta>Windows 10 / 11 (64-bit) · .msi Installer · v1.1.2 (756 MB)</span>
+      <span aria-hidden="true">·</span>
+      <a data-releases-link href="https://github.com/KapitalV/videoclipper_desktop/releases" target="_blank"
+        rel="noopener noreferrer">All releases</a>
+    </div>
   </main>
+  <script src="windows-release.js" defer></script>
 </body>
 </html>

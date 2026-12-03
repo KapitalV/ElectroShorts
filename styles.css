@@ -457,6 +457,84 @@
       flex-wrap: wrap;
     }
 
+    .release-meta-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      margin: 14px auto 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .release-meta-note a {
+      color: var(--brand-indigo);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .release-meta-note a:hover {
+      color: var(--brand-blue);
+    }
+
+    .release-meta-note-light {
+      position: relative;
+      z-index: 1;
+      margin-top: 18px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .release-meta-note-light a {
+      color: #ffffff;
+    }
+
+    .release-meta-note-light a:hover {
+      color: #e0e7ff;
+    }
+
+    .hero-secondary-pill {
+      margin-top: 22px;
+      margin-bottom: 0;
+    }
+
+    .download-strip {
+      margin-top: 36px;
+      padding: 28px 32px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .download-strip-copy h3 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-top: 6px;
+    }
+
+    .download-strip-copy .release-meta-note {
+      justify-content: flex-start;
+      margin-top: 8px;
+    }
+
+    .download-strip-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .hero-proof-bar {
       display: flex;
       align-items: center;
@@ -2107,7 +2185,8 @@
 
     .footer-nav {
       display: flex;
-      gap: 28px;
+      flex-wrap: wrap;
+      gap: 14px 28px;
     }
 
     .footer-nav a {
