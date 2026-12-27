@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=policies-1">
 
 </head>
 
@@ -59,8 +59,9 @@
         <line x1="12" y1="19" x2="12" y2="23" />
         <line x1="8" y1="23" x2="16" y2="23" />
       </symbol>
-      <symbol id="icon-cloud" viewBox="0 0 24 24">
-        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+      <symbol id="icon-captions" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+        <path d="M5 12h5m4 0h5M5 16h2m4 0h8" />
       </symbol>
       <symbol id="icon-cpu" viewBox="0 0 24 24">
         <rect x="6" y="6" width="12" height="12" rx="2" />
@@ -111,7 +112,7 @@
           </svg>
           <span>GitHub</span>
         </a>
-        <a class="btn btn-primary btn-sm" data-windows-download
+        <a class="btn btn-primary btn-sm" aria-label="Download for Windows" data-windows-download
           href="https://github.com/KapitalV/videoclipper_desktop/releases/download/v1.1.2/ElectroShorts_1.1.2_x64_en-US.msi"
           rel="noopener noreferrer">
           <svg class="icon">
@@ -140,7 +141,7 @@
     <section class="wrap hero">
       <a class="hero-badge-pill" href="#download">
         <span class="badge-dot"></span>
-        <span>ElectroShorts <span data-release-version>v1.1.2</span> Offline Engine Released for Windows x64</span>
+        <span>ElectroShorts <span data-release-version>v1.1.2</span> for Windows x64</span>
         <svg class="icon" style="width:14px;height:14px;">
           <use href="#icon-arrow-right" />
         </svg>
@@ -152,8 +153,8 @@
       </h1>
 
       <p class="hero-lede">
-        ElectroShorts From raw footage to viral 9:16 clips.
-        AI smart face tracking, and kinetic subtitles <b>Rendered directly on your Desktop.</b>
+        Turn a long recording into vertical clips with ElectroShorts for Windows.
+        Follow the speaker, add animated captions and <b>export straight to your PC.</b>
       </p>
 
       <div class="hero-actions">
@@ -183,7 +184,7 @@
 
       <a class="hero-badge-pill hero-secondary-pill" href="#demo">
         <span class="badge-dot"></span>
-        <span> Make Your Content Hit! with TrandyShorts</span>
+        <span>Try cropping, captions and cuts</span>
         <svg class="icon" style="width:14px;height:14px;">
           <use href="#icon-arrow-right" />
         </svg>
@@ -200,7 +201,7 @@
           <svg class="icon">
             <use href="#icon-shield" />
           </svg>
-          <span>100% On-Device & Private</span>
+          <span>Offline editing mode</span>
         </div>
         <div class="hero-proof-item">
           <svg class="icon">
@@ -271,14 +272,14 @@
               </div>
               <div class="sidebar-item">
                 <svg class="icon">
-                  <use href="#icon-cloud" />
+                  <use href="#icon-captions" />
                 </svg>
-                <span>Cloud Gallery</span>
+                <span>Caption Styles</span>
               </div>
 
               <div class="sidebar-footer">
                 <b>● LOCAL ENGINE ACTIVE</b>
-                <span>Zero cloud latency</span>
+                <span>Editing on this PC</span>
               </div>
             </aside>
 
@@ -345,13 +346,13 @@
                       <b>AI HOOK CUT: <span id="master-clip-tag">CLIP 01 (38s)</span></b>
                     </div>
                     <div class="master-scrubber-bar" id="master-scrubber-bar">
-                      <div class="hook-segment-block seg-1 active" data-clip="0" title="Clip 01: 12:34 - 13:12">
+                      <div class="hook-segment-block seg-1 active" data-clip="0" data-label="01" title="Clip 01: 12:34 - 13:12">
                         <span>#01 38s Short</span>
                       </div>
-                      <div class="hook-segment-block seg-2" data-clip="1" title="Clip 02: 21:06 - 21:38">
+                      <div class="hook-segment-block seg-2" data-clip="1" data-label="02" title="Clip 02: 21:06 - 21:38">
                         <span>#02 32s Short</span>
                       </div>
-                      <div class="hook-segment-block seg-3" data-clip="2" title="Clip 03: 28:42 - 29:26">
+                      <div class="hook-segment-block seg-3" data-clip="2" data-label="03" title="Clip 03: 28:42 - 29:26">
                         <span>#03 44s Short</span>
                       </div>
                       <div class="master-playhead" id="master-playhead"></div>
@@ -388,7 +389,7 @@
                   </div>
 
                   <div class="video-canvas-916">
-                    <video id="short-video-el" class="media-short-player" src="interview.mp4"
+                    <video id="short-video-el" class="media-short-player" src="vid/interview.mp4"
                       poster="images/podcast_vertical.jpg" playsinline muted></video>
 
                     <div class="short-gradient-overlay"></div>
@@ -479,8 +480,8 @@
         <div class="step-card">
           <div class="step-number">01</div>
           <h3>Drop Your Footage</h3>
-          <p>Drop any local MP4, MOV, or paste a link. ElectroShorts runs local high-speed Whisper models to generate
-            word-accurate timestamps with zero cloud upload delays.</p>
+          <p>Open an MP4 or MOV on your PC. Choose offline mode to turn speech into a timed transcript
+            you can use to find the line you want to clip.</p>
           <div class="step-mockup-slot">
             <span>⚡ local_podcast_master.mp4 (4.2 GB)</span>
           </div>
@@ -537,7 +538,7 @@
                 <svg class="icon">
                   <use href="#icon-check" />
                 </svg>
-                <span>Zero cloud costs — runs directly on your GPU</span>
+                <span>Keep the speaker in frame when you crop to 9:16</span>
               </li>
             </ul>
           </div>
@@ -617,44 +618,155 @@
           </div>
         </div>
 
-        <!-- Feature 3: Hardware Acceleration Banner -->
-        <div class="desktop-engine-banner">
-          <div>
-            <span class="section-kicker">Desktop Power</span>
-            <h3
-              style="font-family:var(--font-display);font-size:32px;font-weight:800;letter-spacing:-0.03em;color:var(--text-primary);margin-top:8px;">
-              Your hardware.<br>Zero cloud queue.
-            </h3>
-            <p style="font-size:15px;color:var(--text-secondary);line-height:1.7;margin-top:14px;">
-              Cloud video editors make you upload giant 10GB files, wait in line behind other users, and charge you
-              recurring monthly subscription fees. ElectroShorts harnesses your PC's dedicated GPU for blazing-fast
-              local exports.
-            </p>
+        <section class="clip-ideas" id="clip-ideas" aria-labelledby="ideas-title">
+          <div class="feature-copy">
+            <span class="section-kicker">Clip ideas</span>
+            <h3 id="ideas-title">Edit your short<br>before you export.</h3>
+            <div id="idea-interview-copy">
+              <p>Try the controls on this eight-second interview. Your changes appear in the vertical preview.</p>
+              <ul class="idea-features">
+                <li>
+                  <svg class="icon" aria-hidden="true"><path d="M6 3v13a2 2 0 0 0 2 2h13M3 6h13a2 2 0 0 1 2 2v13"/></svg>
+                  <div><strong>Framing &amp; crop</strong>Zoom in on a reaction or slide the crop sideways to follow the speaker.</div>
+                </li>
+                <li>
+                  <svg class="icon" aria-hidden="true"><use href="#icon-captions"/></svg>
+                  <div><strong>Captions &amp; style</strong>Rewrite the line, choose the text and last-word colors, then drag the caption into place.</div>
+                </li>
+                <li>
+                  <svg class="icon" aria-hidden="true"><circle cx="5" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><path d="M7 8l13 12M7 16 20 4"/></svg>
+                  <div><strong>Precise cuts</strong>Set the start and end points, then play just the part you want to keep.</div>
+                </li>
+              </ul>
+              <p class="idea-tip"><strong>Editing gameplay?</strong> Choose Game Edit to frame your gameplay and facecam together.</p>
+            </div>
+            <div id="idea-game-copy" hidden>
+              <p>Turn a stream into a 9:16 short with the action and your reaction in the same frame. Try the layout on this still from the desktop editor.</p>
+              <ul class="idea-features">
+                <li>
+                  <svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg>
+                  <div><strong>Place your facecam</strong>Choose a corner in the source frame. The vertical preview gives your reaction a separate panel.</div>
+                </li>
+                <li>
+                  <svg class="icon" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M4 12h16"/></svg>
+                  <div><strong>Balance action and reaction</strong>Adjust the split, fit each view independently or put your facecam on top.</div>
+                </li>
+                <li>
+                  <svg class="icon" aria-hidden="true"><use href="#icon-captions"/></svg>
+                  <div><strong>Highlight the clutch moment</strong>Open Captions &amp; style to edit the line and its colors. Drag the caption clear of the action.</div>
+                </li>
+              </ul>
+              <p class="idea-tip"><strong>In the desktop app</strong> you can grab a frame from your recording, auto-detect the facecam and trim the clip to the play.</p>
+            </div>
           </div>
 
-          <div class="engine-metrics-grid">
-            <div class="metric-card">
-              <span class="metric-label">GPU ENCODE</span>
-              <h4>12x Faster</h4>
-              <p>NVIDIA NVENC & Intel QuickSync acceleration</p>
+          <div class="idea-editor">
+            <div class="idea-bar">
+              <span>Sample editor</span>
+              <div class="idea-modes" role="group" aria-label="Sample type">
+                <button type="button" id="idea-interview" aria-pressed="true">Interview</button>
+                <button type="button" id="idea-game" aria-pressed="false">
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M8 5h8c3 0 4 2 5 6l1 6c.4 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.4 1-4-2l1-6c1-4 2-6 5-6Z"/>
+                    <path d="M6 11h4M8 9v4m7-1h.1m2-2h.1"/>
+                  </svg> Game Edit
+                </button>
+              </div>
+              <button type="button" id="idea-reset">Reset edits</button>
             </div>
-            <div class="metric-card">
-              <span class="metric-label">CLOUD BILL</span>
-              <h4>₹0 / month</h4>
-              <p>Zero monthly credit limits or token caps</p>
+            <div class="game-tabs" role="group" aria-label="Game editing tools" hidden>
+              <button type="button" id="idea-framing" aria-pressed="true">Framing &amp; crop</button>
+              <button type="button" id="idea-style" aria-pressed="false">Captions &amp; style</button>
             </div>
-            <div class="metric-card">
-              <span class="metric-label">PRIVACY</span>
-              <h4>100% Local</h4>
-              <p>Unpublished raw footage never leaves your drive</p>
+            <div class="idea-stage">
+              <div class="idea-output">
+                <video id="idea-film" src="vid/interview.mp4" preload="metadata" muted playsinline
+                  poster="images/podcast_studio.jpg" aria-label="Interview sample for editing"></video>
+                <div id="idea-split" role="img" aria-label="Vertical preview with gameplay above the facecam" hidden>
+                  <div class="game-zone" id="idea-scene">
+                    <svg class="game-shot" viewBox="569 112 267 219" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <image href="images/game-editor.png" width="870" height="730"
+                        style="clip-path:inset(112px 34px 399px 569px)"/>
+                    </svg>
+                  </div>
+                  <div class="game-zone" id="idea-face">
+                    <svg class="game-shot" viewBox="569 364 267 227" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <image href="images/game-editor.png" width="870" height="730"
+                        style="clip-path:inset(364px 34px 139px 569px)"/>
+                    </svg>
+                  </div>
+                </div>
+                <span class="idea-ratio">9:16</span>
+                <div id="idea-caption" aria-hidden="true"><span>Make it </span><strong>yours</strong><span></span></div>
+              </div>
+              <div class="idea-tools">
+                <div id="idea-game-tools" hidden>
+                  <div class="game-source-title">
+                    <strong>Source frame</strong>
+                    <a href="images/game-editor.png" target="_blank" rel="noopener">Original screenshot ↗</a>
+                  </div>
+                  <div class="game-source" role="img" aria-label="Gameplay with facecam at bottom left">
+                    <div id="idea-inset"><span>Facecam</span></div>
+                    <span class="game-guides">16:9 Gameplay</span>
+                  </div>
+                  <fieldset>
+                    <legend>Facecam quick corners</legend>
+                    <div class="game-corners">
+                      <button type="button" data-corner="top-left" aria-pressed="false">Top left</button>
+                      <button type="button" data-corner="top-right" aria-pressed="false">Top right</button>
+                      <button type="button" data-corner="bottom-left" aria-pressed="true">Bottom left</button>
+                      <button type="button" data-corner="bottom-right" aria-pressed="false">Bottom right</button>
+                    </div>
+                  </fieldset>
+                  <label>Top zone height <input type="range" id="idea-split-size" min="30" max="70" value="51"><output for="idea-split-size">51%</output></label>
+                  <label>Gameplay fit
+                    <select id="idea-game-fit">
+                      <option value="cover">Fill crop</option>
+                      <option value="blur">Fit with blur</option>
+                      <option value="stretch">Stretch fit</option>
+                    </select>
+                  </label>
+                  <label>Facecam fit
+                    <select id="idea-cam-fit">
+                      <option value="cover">Fill crop</option>
+                      <option value="blur">Fit with blur</option>
+                      <option value="stretch">Stretch fit</option>
+                    </select>
+                  </label>
+                  <button type="button" id="idea-swap">⇅ Swap top / bottom</button>
+                </div>
+                <fieldset id="idea-crop">
+                  <legend>Framing &amp; crop</legend>
+                  <label>Zoom <input type="range" id="idea-zoom" min="100" max="180" value="100"><output for="idea-zoom">100%</output></label>
+                  <label>Pan <input type="range" id="idea-pan" min="0" max="100" value="57"><output for="idea-pan">57%</output></label>
+                </fieldset>
+                <fieldset id="idea-caption-tools">
+                  <legend>Captions &amp; style</legend>
+                  <input type="text" id="idea-text" aria-label="Sample caption text" maxlength="38" value="Make it yours" placeholder="Type a caption">
+                  <div class="idea-colors">
+                    <label><input type="color" id="idea-base" value="#ffffff">Text</label>
+                    <label><input type="color" id="idea-highlight" value="#facc15">Highlight</label>
+                    <button type="button" id="idea-cycle" aria-label="Try another highlight color" title="Try another highlight color">
+                      <svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg>
+                    </button>
+                  </div>
+                  <label>Height <input type="range" id="idea-height" min="18" max="82" value="28"><output for="idea-height">28%</output></label>
+                </fieldset>
+                <fieldset id="idea-trim" disabled>
+                  <legend>Trim clip</legend>
+                  <label>Start <input type="range" id="idea-in" min="0" step="0.1" value="0"><output for="idea-in">–</output></label>
+                  <label>End <input type="range" id="idea-out" min="0" step="0.1" value="100"><output for="idea-out">–</output></label>
+                </fieldset>
+              </div>
             </div>
-            <div class="metric-card">
-              <span class="metric-label">RESOLUTION</span>
-              <h4>Up to 4K60</h4>
-              <p>Crisp bitrate without cloud compression artifacts</p>
+            <div class="idea-playback">
+              <button type="button" id="idea-play" disabled>Play cut</button>
+              <progress id="idea-progress" value="0" max="1" aria-label="Playback progress"></progress>
+              <span id="idea-duration">Loading…</span>
             </div>
+            <p id="idea-message" role="status" hidden></p>
           </div>
-        </div>
+        </section>
       </div>
     </section>
 
@@ -664,7 +776,7 @@
         <span class="section-kicker">Transparent Ownership</span>
         <h2 class="section-title">Choose your plan.<br>Keep creating.</h2>
         <p class="section-desc">
-          One simple monthly subscription for your Windows PC.
+          Choose a monthly subscription or a one-time Windows license.
         </p>
       </div>
 
@@ -677,7 +789,7 @@
             <div class="price-amount"><small>₹</small>333</div>
             <div class="price-type">/ month</div>
           </div>
-          <p class="price-subtitle">Full desktop engine with a recurring monthly subscription.</p>
+          <p class="price-subtitle">₹333 per month for up to 12 billing cycles. Cancel before renewal to stop future charges.</p>
 
           <ul class="plan-features-list">
             <li>
@@ -733,7 +845,7 @@
             <div class="price-amount"><small>₹</small>4,900</div>
             <div class="price-type">INR · Lifetime Validity</div>
           </div>
-          <p class="price-subtitle">Single purchase. Full desktop engine. Basic recurring subscriptions.</p>
+          <p class="price-subtitle">Includes the first year of updates. A ₹999 annual service charge applies from year two.</p>
 
           <ul class="plan-features-list">
             <li>
@@ -784,6 +896,14 @@
         </div>
       </div>
 
+      <nav class="policy-links" aria-label="Policies for purchases">
+        <strong>Before you buy</strong>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="refund.html">Refund Policy</a>
+        <a href="cancellation.html">Cancellation Policy</a>
+        <a href="terms.html">Terms and Conditions</a>
+      </nav>
+
       <div class="download-strip" id="download">
         <div class="download-strip-copy">
           <span class="section-kicker">Official Desktop Installer</span>
@@ -821,7 +941,7 @@
       <div class="faq-accordion">
         <details open>
           <summary>How much does the monthly subscription cost?</summary>
-          <p>The plan costs ₹333 per month and renews monthly. It includes access to the desktop app and the features listed above.
+          <p>The plan costs ₹333 per month for up to 12 billing cycles. See <a href="cancellation.html"><u>how to cancel</u></a> before renewal. It includes access to the desktop app and the features listed above.
           </p>
         </details>
         <details>
@@ -830,9 +950,10 @@
             recommend an NVIDIA GeForce RTX 1050ti or newer (or Intel 11th Gen+ CPU with QuickSync) and 8GB of RAM.</p>
         </details>
         <details>
-          <summary>Do my videos ever get uploaded to an external server?</summary>
-          <p>No. The core transcription engine and the speaker tracking computer vision models run 100%
-            locally on your machine. Your raw video footage never leaves your hard drive.</p>
+          <summary>Can I edit a recording offline?</summary>
+          <p>Yes. Once you’ve activated ElectroShorts and installed the models, choose offline mode to process
+            a local recording on your PC. If you choose online processing, the app may send audio or transcripts
+            to third-party providers for transcription or highlight suggestions.</p>
         </details>
         <details>
           <summary>Can I install it on more than one computer?</summary>
@@ -921,8 +1042,9 @@
           ElectroShorts
         </a>
 
-        <div class="footer-nav">
+        <nav class="footer-nav" aria-label="Product">
           <a href="#demo">Studio Demo</a>
+          <a href="#clip-ideas">Sample Editor</a>
           <a href="#workflow">Workflow</a>
           <a href="#features">Features</a>
           <a href="#pricing">Pricing</a>
@@ -933,13 +1055,21 @@
             rel="noopener noreferrer">Releases</a>
           <a href="#faq">FAQ</a>
           <a href="#contact">Contact</a>
-        </div>
+        </nav>
       </div>
+
+      <nav class="footer-policies" aria-label="Policies">
+        <strong>Customer policies</strong>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="refund.html">Refund Policy</a>
+        <a href="cancellation.html">Cancellation Policy</a>
+        <a href="terms.html">Terms and Conditions</a>
+      </nav>
 
       <div class="footer-bottom-row">
         <span class="footer-contact-details"><a href="tel:+918175808299">8175808299</a><a href="mailto:techwithvishal1708@outlook.com">techwithvishal1708@outlook.com</a></span>
         <span>© <span id="current-year">2026</span> ElectroShorts. Designed for Windows creators worldwide.</span>
-        <span>Windows x64 Native · 100% On-Device AI</span>
+        <span>Windows x64 · Desktop video editor</span>
       </div>
     </div>
   </footer>
@@ -947,7 +1077,7 @@
   <!-- Interactive JavaScript Logic -->
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <script src="windows-release.js" defer></script>
-  <script src="script.js" defer></script>
+  <script src="script.js?v=game-editor-1" defer></script>
 
 </body>
 

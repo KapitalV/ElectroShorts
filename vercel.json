@@ -1,1 +1,1 @@
-{"functions":{"server.js":{"includeFiles":"{*.html,styles.css,script.js,images/**,vid/**}"}}}
+{"functions":{"server.js":{"includeFiles":"{*.html,styles.css,script.js,windows-release.js,images/**,vid/**}"}}}

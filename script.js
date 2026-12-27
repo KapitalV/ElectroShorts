@@ -483,3 +483,251 @@
       // Init
       selectClip(0);
     })();
+
+// A self-contained preview. All changes apply only to the sample on this page.
+(() => {
+  const editor = document.querySelector('.idea-editor');
+  if (!editor) return;
+  const get = name => editor.querySelector('#idea-' + name);
+  const film = get('film');
+  const start = get('in');
+  const end = get('out');
+  const play = get('play');
+  const progress = get('progress');
+  const caption = get('caption');
+  const height = get('height');
+  const highlight = get('highlight');
+  const minimum = 0.5;
+  const seconds = n => n.toFixed(1) + 's';
+  let frame;
+
+  const section = editor.closest('#clip-ideas');
+  const gameTools = get('game-tools');
+  const split = get('split');
+  const source = gameTools.querySelector('.game-source');
+  const splitSize = get('split-size');
+  const captionInputs = [get('text'), get('base'), highlight, height];
+  const defaultGameCaption = ['Insane clutch win', '#ffffff', '#ffda00', '53'];
+  let interviewCaption = captionInputs.map(input => input.defaultValue);
+  let gameCaption = defaultGameCaption;
+  let gaming = false;
+  let swapped = false;
+  let corner = 'bottom-left';
+  let styling = false;
+
+  // Display the two clean regions of the supplied still in both views.
+  for (const [zone, parent] of [[get('scene'), source], [get('face'), get('inset')]]) {
+    const shot = zone.querySelector('svg');
+    parent.prepend(shot.cloneNode(true));
+    const background = shot.cloneNode(true);
+    background.classList.add('game-blur');
+    zone.prepend(background);
+  }
+
+  function pressed(button, active) {
+    button.setAttribute('aria-pressed', String(active));
+  }
+
+  function showTools(showStyle) {
+    styling = showStyle;
+    gameTools.hidden = !gaming || styling;
+    get('caption-tools').hidden = gaming && !styling;
+    pressed(get('framing'), !styling);
+    pressed(get('style'), styling);
+  }
+
+  function paintGame() {
+    source.dataset.corner = corner;
+    source.setAttribute('aria-label', 'Gameplay with facecam at ' + corner.replace('-', ' '));
+    for (const button of gameTools.querySelectorAll('button[data-corner]')) {
+      pressed(button, button.dataset.corner === corner);
+    }
+    split.style.gridTemplateRows = splitSize.value + '% 1fr';
+    splitSize.nextElementSibling.value = splitSize.value + '%';
+    get('face').style.order = swapped ? '-1' : '1';
+    split.setAttribute('aria-label', swapped ? 'Facecam above gameplay' : 'Gameplay above facecam');
+    for (const [zone, fit] of [[get('scene'), get('game-fit')], [get('face'), get('cam-fit')]]) {
+      const ratio = { cover: 'xMidYMid slice', blur: 'xMidYMid meet', stretch: 'none' };
+      zone.querySelector('svg:last-child').setAttribute('preserveAspectRatio', ratio[fit.value]);
+      zone.classList.toggle('with-blur', fit.value === 'blur');
+    }
+  }
+
+  function restoreCaption(values) {
+    captionInputs.forEach((input, i) => { input.value = values[i]; });
+    paint();
+  }
+
+  function switchMode(next) {
+    if (gaming === next) return;
+    stop();
+    const current = captionInputs.map(input => input.value);
+    if (gaming) gameCaption = current;
+    else interviewCaption = current;
+    gaming = next;
+    section.classList.toggle('editing-game', gaming);
+    pressed(get('interview'), !gaming);
+    pressed(get('game'), gaming);
+    for (const node of [film, get('crop'), get('trim'), editor.querySelector('.idea-playback'),
+      section.querySelector('#idea-interview-copy')]) node.hidden = gaming;
+    for (const node of [split, editor.querySelector('.game-tabs'), section.querySelector('#idea-game-copy')]) {
+      node.hidden = !gaming;
+    }
+    section.querySelector('#ideas-title').innerHTML = gaming
+      ? 'Keep the play.<br>Show the reaction.' : 'Edit your short<br>before you export.';
+    showTools(false);
+    if (gaming) paintGame();
+    restoreCaption(gaming ? gameCaption : interviewCaption);
+  }
+
+  get('interview').addEventListener('click', () => switchMode(false));
+  get('game').addEventListener('click', () => switchMode(true));
+  get('framing').addEventListener('click', () => showTools(false));
+  get('style').addEventListener('click', () => showTools(true));
+  gameTools.addEventListener('input', paintGame);
+  gameTools.addEventListener('click', event => {
+    const button = event.target.closest('button[data-corner]');
+    if (!button) return;
+    corner = button.dataset.corner;
+    paintGame();
+  });
+  get('swap').addEventListener('click', () => {
+    swapped = !swapped;
+    paintGame();
+  });
+
+  function paint() {
+    const pan = get('pan').value + '%';
+    film.style.objectPosition = pan + ' center';
+    film.style.transformOrigin = pan + ' center';
+    film.style.transform = 'scale(' + get('zoom').valueAsNumber / 100 + ')';
+    const words = get('text').value.trim().split(/\s+/);
+    const focus = gaming ? Math.floor(words.length / 2) : words.length - 1;
+    const [before, accent, after] = caption.children;
+    before.textContent = focus ? words.slice(0, focus).join(' ') + ' ' : '';
+    accent.textContent = words[focus];
+    after.textContent = focus < words.length - 1 ? ' ' + words.slice(focus + 1).join(' ') : '';
+    caption.style.color = get('base').value;
+    accent.style.color = highlight.value;
+    get('cycle').style.color = highlight.value;
+    caption.style.bottom = height.value + '%';
+    for (const name of ['zoom', 'pan', 'height']) {
+      get(name).nextElementSibling.value = get(name).value + '%';
+    }
+  }
+
+  editor.addEventListener('input', event => {
+    if (event.target === start || event.target === end) {
+      updateCut(event.target);
+    } else {
+      paint();
+    }
+  });
+  const colors = ['#facc15', '#34d399', '#38bdf8', '#fb7185', '#c4b5fd'];
+  get('cycle').addEventListener('click', () => {
+    highlight.value = colors[(colors.indexOf(highlight.value) + 1) % colors.length];
+    paint();
+  });
+
+  caption.addEventListener('pointerdown', event => {
+    if (event.isPrimary) caption.setPointerCapture(event.pointerId);
+  });
+  caption.addEventListener('pointermove', event => {
+    if (!caption.hasPointerCapture(event.pointerId)) return;
+    const box = caption.parentElement.getBoundingClientRect();
+    height.value = Math.round((box.bottom - event.clientY) * 100 / box.height);
+    paint();
+  });
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    film.pause();
+    play.textContent = 'Play cut';
+  }
+
+  function updateCut(changed) {
+    stop();
+    if (changed === start) {
+      start.value = Math.min(start.valueAsNumber, end.valueAsNumber - minimum);
+    } else {
+      end.value = Math.max(end.valueAsNumber, start.valueAsNumber + minimum);
+    }
+    start.nextElementSibling.value = seconds(start.valueAsNumber);
+    end.nextElementSibling.value = seconds(end.valueAsNumber);
+    progress.max = end.valueAsNumber - start.valueAsNumber;
+    get('duration').textContent = seconds(progress.max);
+    // Show the last selected frame when the editor moves the out point.
+    film.currentTime = changed === end ? end.valueAsNumber - 0.04 : start.valueAsNumber;
+    progress.value = changed === end ? progress.max : 0;
+  }
+
+  function initCut() {
+    if (!Number.isFinite(film.duration) || film.duration < minimum) return;
+    get('trim').disabled = play.disabled = false;
+    start.max = end.max = Math.floor(film.duration * 10) / 10;
+    start.value = 0;
+    end.value = end.max;
+    updateCut(start);
+  }
+
+  function tick() {
+    progress.value = film.currentTime - start.valueAsNumber;
+    if (film.currentTime >= end.valueAsNumber || film.ended) {
+      progress.value = progress.max;
+      stop();
+    } else if (!film.paused) {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+
+  play.addEventListener('click', async () => {
+    if (!film.paused) return stop();
+    film.currentTime = start.valueAsNumber;
+    get('message').hidden = true;
+    play.textContent = 'Stop';
+    try {
+      await film.play();
+      tick();
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      stop();
+      get('message').hidden = false;
+      get('message').textContent = 'Playback failed. Reload the page to try again.';
+    }
+  });
+  film.addEventListener('ended', stop);
+  film.addEventListener('timeupdate', () => {
+    if (!film.paused && film.currentTime >= end.valueAsNumber) {
+      progress.value = progress.max;
+      stop();
+    }
+  });
+  function unavailable() {
+    stop();
+    get('trim').disabled = play.disabled = true;
+    get('duration').textContent = 'Unavailable';
+    get('message').textContent = 'The sample video could not load. You can still try the caption controls.';
+    get('message').hidden = false;
+  }
+  get('reset').addEventListener('click', () => {
+    if (gaming) {
+      swapped = false;
+      corner = 'bottom-left';
+      splitSize.value = splitSize.defaultValue;
+      get('game-fit').selectedIndex = get('cam-fit').selectedIndex = 0;
+      restoreCaption(defaultGameCaption);
+      paintGame();
+      return;
+    }
+    for (const input of editor.querySelectorAll('input')) {
+      if (!gameTools.contains(input)) input.value = input.defaultValue;
+    }
+    paint();
+    if (!film.error && film.readyState) initCut();
+  });
+  film.addEventListener('loadedmetadata', initCut);
+  film.addEventListener('error', unavailable);
+  paint();
+  if (film.error) unavailable();
+  else if (film.readyState) initCut();
+})();
