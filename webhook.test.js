@@ -34,6 +34,104 @@ async function withServer(load, check) {
   finally { server.close(); await once(server, 'close'); }
 }
 
+async function exerciseOneTimeCheckout(fake, data) {
+  const orderId = 'order_Synthetic4900';
+  const paymentId = 'pay_Synthetic4900';
+  const email = 'fixture@example.invalid';
+  const originalFetch = globalThis.fetch;
+  const mockKey = crypto.randomBytes(32).toString('hex');
+  process.env.RAZORPAY_KEY_ID = 'synthetic';
+  process.env.RAZORPAY_KEY_SECRET = mockKey;
+  let state = 'authorized';
+  let offline = false;
+  const folder = (process.env.VERCEL_ENV === 'preview' ? 'preview/' : '') + 'razorpay-orders/' + orderId + '/';
+  const origin = folder + 'checkout.initiated.json';
+  const records = () => [...data].filter(([path]) => path.startsWith(folder));
+  const storage = {
+    async get(...args) {
+      if (offline) throw Error('read unavailable');
+      return fake.get(...args);
+    },
+    async put(...args) {
+      if (offline) throw Error('write unavailable');
+      return fake.put(...args);
+    }
+  };
+  const payment = (status, overrides = {}) => ({
+    id: paymentId, amount: 490000, currency: 'INR', order_id: orderId,
+    status, captured: status === 'captured', email, ...overrides
+  });
+  const event = (status, overrides) => JSON.stringify({
+    event: 'payment.' + status, created_at: 1700000100,
+    payload: { payment: { entity: payment(status, overrides) } }
+  });
+  // Only the loopback HTTP server is reachable. No request leaves this test process.
+  globalThis.fetch = async (url, options) => {
+    const u = new URL(url);
+    if (u.hostname === '127.0.0.1') return originalFetch(url, options);
+    if (u.pathname === '/v1/orders' && options.method === 'POST') {
+      const order = JSON.parse(options.body);
+      assert.equal(order.amount, 490000);
+      assert.equal(order.currency, 'INR');
+      return Response.json({ ...order, id: orderId, created_at: 1700000000 });
+    }
+    if (u.pathname === '/v1/payments/' + paymentId) return Response.json(payment(state));
+    throw Error('External network disabled');
+  };
+  try {
+    await withServer(() => storage, async (post, root) => {
+      const call = (route, body) => fetch(root + '/api/payments/' + route, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const capture = event('captured');
+      assert.equal((await post('unmatched', capture, 200)).ignored, true);
+      assert.equal((await call('create-order', { email: 'invalid' })).status, 400);
+      offline = true;
+      assert.equal((await call('create-order', { email })).status, 503);
+      assert.equal(records().length, 0);
+      offline = false;
+      const order = await call('create-order', { email });
+      assert.equal(order.status, 200);
+      assert.equal((await order.json()).orderId, orderId);
+      const start = JSON.parse(data.get(origin));
+      assert.equal(start.event, 'checkout.initiated');
+      assert.equal(start.amount, 490000);
+      assert.equal(start.currency, 'INR');
+      assert.equal(start.order_id, orderId);
+      console.log('PASS synthetic checkout initiation before response and storage outage');
+      await post('invalid', capture, 400, '0'.repeat(64));
+      for (const other of [{ amount: 33300 }, { currency: 'USD' }, { order_id: 'order_Other' }]) {
+        assert.equal((await post('unrelated', event('captured', other), 200)).ignored, true);
+      }
+      await post('false-capture', event('captured', { captured: false }), 400);
+      assert.equal(records().length, 1);
+      for (const status of ['failed', 'authorized']) {
+        assert.equal((await post('attempt-' + status, event(status), 200)).duplicate, false);
+      }
+      const verify = () => call('verify', {
+        razorpay_payment_id: paymentId, razorpay_order_id: orderId,
+        razorpay_signature: crypto.createHmac('sha256', mockKey).update(orderId + '|' + paymentId).digest('hex')
+      });
+      assert.equal((await verify()).status, 400);
+      state = 'captured';
+      assert.equal((await verify()).status, 200);
+      offline = true;
+      await post('capture', capture, 503);
+      offline = false;
+      const race = await Promise.all([post('capture', capture, 200), post('capture', capture, 200)]);
+      assert.deepEqual(race.map(r => r.duplicate).sort(), [false, true]);
+      await post('capture', event('failed'), 503);
+      assert.deepEqual(records().map(([, text]) => JSON.parse(text).event), [
+        'checkout.initiated', 'payment.failed', 'payment.authorized', 'payment.captured'
+      ]);
+      assert.ok(!JSON.stringify(records()).includes(email));
+      console.log('PASS INR 4900 authorized, failed, captured, retry, duplicates, order binding and privacy');
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
 async function run() {
   console.log('Webhook HTTP checks on ' + process.version);
   const data = new Map();
@@ -106,6 +204,8 @@ async function run() {
     assert.equal(data.size, 9);
     console.log('PASS failed store returns 503, retry and lost write acknowledgement');
   });
+
+  await exerciseOneTimeCheckout(fake, data);
 
   if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'webhook-blob-storage') return;
   assert.ok(process.env.BLOB_STORE_ID, 'Preview store connection missing');
