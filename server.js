@@ -118,12 +118,12 @@ async function handleApi(req, res, pathname) {
       const tracked = new Set(['subscription.activated', 'subscription.charged', 'subscription.pending', 'subscription.halted', 'subscription.cancelled', 'subscription.completed']);
       if (tracked.has(event.event)) {
         const line = JSON.stringify({ id: req.headers['x-razorpay-event-id'] || null, event: event.event, created_at: event.created_at, subscription_id: event.payload?.subscription?.entity?.id || null, payment_id: event.payload?.payment?.entity?.id || null, received_at: new Date().toISOString() }) + '\n';
-        await fs.promises.appendFile(path.join(BASE_DIR, 'razorpay-events.jsonl'), line, { encoding: 'utf8', flag: 'a' });
+        await (await import('@vercel/blob')).put('razorpay-events/' + crypto.createHash('sha256').update(String(req.headers['x-razorpay-event-id'] || '')).update(rawBody).digest('hex') + '.json', line, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
       }
       return sendJson(res, 200, { received: true });
     } catch (error) {
       console.error('Razorpay webhook processing failed:', error.message);
-      return sendJson(res, 400, { error: 'Webhook processing failed.' });
+      return sendJson(res, 500, { error: 'Webhook processing failed.' });
     }
   }
 
