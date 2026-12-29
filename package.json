@@ -2,7 +2,7 @@
   "name": "electroshorts",
   "version": "1.0.0",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "description": "ElectroShorts landing page and interactive preview",
   "main": "server.js",
