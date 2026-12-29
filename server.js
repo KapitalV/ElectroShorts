@@ -111,15 +111,80 @@ const trackedSubscriptions = new Set([
   'subscription.halted', 'subscription.cancelled', 'subscription.completed'
 ]);
 
+const oneTimeAmount = 490000; // paise
+const paymentStates = new Map([
+  ['payment.authorized', 'authorized'],
+  ['payment.captured', 'captured'],
+  ['payment.failed', 'failed']
+]);
+const receiptPrefix = process.env.VERCEL_ENV === 'preview' ? 'preview/' : '';
+
+function oneTimeOrder(order) {
+  return typeof order?.id === 'string' && /^order_[A-Za-z0-9]+$/.test(order.id) &&
+    order.amount === oneTimeAmount && order.currency === 'INR';
+}
+
+function orderFolder(orderId) {
+  return receiptPrefix + 'razorpay-orders/' + orderId + '/';
+}
+
+async function recordCheckout(blobs, order) {
+  if (!oneTimeOrder(order) || !Number.isSafeInteger(order.created_at)) {
+    throw new Error('Invalid checkout order');
+  }
+  // Save before releasing the order ID to the browser. Never persist the email or notes.
+  await storeReceipt(blobs, {
+    id: order.id, event: 'checkout.initiated', order_id: order.id,
+    amount: order.amount, currency: order.currency, created_at: order.created_at,
+    received_at: new Date().toISOString()
+  }, orderFolder(order.id) + 'checkout.initiated.json');
+}
+
+async function handleOneTimeEvent(req, res, raw, event, loadBlobs) {
+  const payment = event.payload?.payment?.entity;
+  const orderId = payment?.order_id;
+  // Account-wide payment notifications include subscription and unrelated payments.
+  if (!oneTimeOrder({ id: orderId, amount: payment?.amount, currency: payment?.currency })) {
+    return sendJson(res, 200, { ignored: true });
+  }
+  const status = paymentStates.get(event.event);
+  if (typeof payment.id !== 'string' || !payment.id || payment.status !== status ||
+      (status === 'captured' && payment.captured !== true) || !Number.isSafeInteger(event.created_at)) {
+    return sendJson(res, 400, { error: 'Invalid payment event.' });
+  }
+  try {
+    const blobs = await loadBlobs();
+    const folder = orderFolder(orderId);
+    const origin = await blobs.get(folder + 'checkout.initiated.json', {
+      access: 'private', useCache: false, abortSignal: AbortSignal.timeout(2000)
+    });
+    if (!origin) return sendJson(res, 200, { ignored: true });
+    const order = await new Response(origin.stream).json();
+    if (order.event !== 'checkout.initiated' || order.order_id !== orderId ||
+        order.id !== orderId || !oneTimeOrder(order)) throw new Error('Invalid checkout record');
+    // Keep separate immutable attempts. A failure may precede a later capture.
+    const duplicate = await storeReceipt(blobs, {
+      id: req.headers['x-razorpay-event-id'] || null, event: event.event,
+      order_id: orderId, payment_id: payment.id, status,
+      amount: payment.amount, currency: payment.currency, created_at: event.created_at,
+      body_sha256: sha256(raw), received_at: new Date().toISOString()
+    });
+    return sendJson(res, 200, { received: true, duplicate });
+  } catch {
+    console.error('One-time payment receipt could not be confirmed.');
+    return sendJson(res, 503, { error: 'Webhook storage unavailable.' });
+  }
+}
+
 function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-async function storeReceipt(blobs, receipt) {
+async function storeReceipt(blobs, receipt, checkoutPath) {
   // A retry must never replace the first receipt. Keep previews out of the live prefix.
-  const prefix = process.env.VERCEL_ENV === 'preview' ? 'preview/' : '';
+  const folder = receipt.order_id ? orderFolder(receipt.order_id) : receiptPrefix + 'razorpay-events/';
   const key = receipt.id ? sha256('id:' + receipt.id) : 'body-' + receipt.body_sha256;
-  const pathname = prefix + 'razorpay-events/' + key + '.json';
+  const pathname = checkoutPath || folder + key + '.json';
   const abortSignal = AbortSignal.timeout(4000);
   try {
     await blobs.put(pathname, JSON.stringify(receipt), {
@@ -135,6 +200,8 @@ async function storeReceipt(blobs, receipt) {
     if (saved.id !== receipt.id || saved.body_sha256 !== receipt.body_sha256 ||
         saved.event !== receipt.event || saved.subscription_id !== receipt.subscription_id ||
         saved.payment_id !== receipt.payment_id || saved.created_at !== receipt.created_at ||
+        saved.order_id !== receipt.order_id || saved.amount !== receipt.amount ||
+        saved.currency !== receipt.currency || saved.status !== receipt.status ||
         !saved.received_at) throw error;
     return true;
   }
@@ -156,6 +223,7 @@ async function handleApi(req, res, pathname, loadBlobs) {
     } catch {
       return sendJson(res, 400, { error: 'Invalid webhook payload.' });
     }
+    if (paymentStates.has(event.event)) return handleOneTimeEvent(req, res, raw, event, loadBlobs);
     if (!trackedSubscriptions.has(event.event)) return sendJson(res, 200, { ignored: true });
     const subscriptionId = event.payload?.subscription?.entity?.id;
     const paymentId = event.payload?.payment?.entity?.id ?? null;
@@ -190,8 +258,14 @@ async function handleApi(req, res, pathname, loadBlobs) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sendJson(res, 400, { error: 'Enter a valid email address.' });
       const order = await razorpayRequest('/orders', {
         method: 'POST',
-        body: JSON.stringify({ amount: 490000, currency: 'INR', receipt: `es_${crypto.randomUUID().replaceAll('-', '').slice(0, 32)}`, notes: { product: 'ElectroShorts one-time license', email } })
+        body: JSON.stringify({ amount: oneTimeAmount, currency: 'INR', receipt: `es_${crypto.randomUUID().replaceAll('-', '').slice(0, 32)}`, notes: { product: 'ElectroShorts one-time license', email } })
       });
+      try {
+        await recordCheckout(await loadBlobs(), order);
+      } catch {
+        console.error('One-time checkout could not be recorded.');
+        return sendJson(res, 503, { error: 'Could not start checkout. Please try again.' });
+      }
       return sendJson(res, 200, { keyId: process.env.RAZORPAY_KEY_ID, orderId: order.id, amount: order.amount, currency: order.currency, email });
     } catch (error) {
       console.error('Razorpay order creation failed:', error.message);
@@ -245,7 +319,7 @@ async function handleApi(req, res, pathname, loadBlobs) {
       const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '').update(`${orderId}|${paymentId}`).digest('hex');
       if (!process.env.RAZORPAY_KEY_SECRET || !safeEqualHex(expected, signature)) return sendJson(res, 400, { error: 'Payment verification failed.' });
       const payment = await razorpayRequest(`/payments/${encodeURIComponent(paymentId)}`);
-      if (payment.order_id !== orderId || payment.amount !== 490000 || payment.currency !== 'INR' || payment.status !== 'captured') {
+      if (payment.order_id !== orderId || payment.amount !== oneTimeAmount || payment.currency !== 'INR' || payment.status !== 'captured') {
         return sendJson(res, 400, { error: 'Payment is not captured for this order.' });
       }
       return sendJson(res, 200, { verified: true, message: 'Payment confirmed. We will send your license details to your email.' });
