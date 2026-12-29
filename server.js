@@ -331,7 +331,7 @@ function serve(req, res, loadBlobs) {
 
   // Only serve site assets. Keep server code, configuration and tests private.
   const relative = path.relative(BASE_DIR, filePath).split(path.sep).join('/');
-  if (!/^(?:[\w-]+\.html|styles\.css|script\.js|(?:images|vid)\/.+)$/.test(relative)) {
+  if (!/^(?:[\w-]+\.html|styles\.css|script\.js|windows-release\.js|(?:images|vid)\/.+)$/.test(relative)) {
     res.writeHead(404);
     return res.end('404 Not Found');
   }
