@@ -8,6 +8,8 @@
   "main": "server.js",
   "dependencies": { "@vercel/blob": "3.0.1" },
   "scripts": {
+    "test": "node webhook.test.js",
+    "vercel-build": "npm test",
     "start": "node server.js",
     "network": "node server.js",
     "dev": "node server.js"
