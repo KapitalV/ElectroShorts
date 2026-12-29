@@ -1,1 +1,8 @@
-{"functions":{"server.js":{"includeFiles":"{*.html,styles.css,script.js,windows-release.js,images/**,vid/**}"}}}
+{
+  "buildCommand": "npm test",
+  "functions": {
+    "server.js": {
+      "includeFiles": "{*.html,styles.css,script.js,windows-release.js,images/**,vid/**}"
+    }
+  }
+}
