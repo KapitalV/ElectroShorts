@@ -108,10 +108,8 @@ async function run() {
   });
 
   if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'webhook-blob-storage') return;
-  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
-    console.log('SKIP private Blob integration: preview storage not connected');
-    return;
-  }
+  assert.ok(process.env.BLOB_STORE_ID, 'Preview store connection missing');
+  assert.ok(!process.env.BLOB_READ_WRITE_TOKEN, 'Expected an OIDC-only connection');
   const blobs = await import('@vercel/blob');
   const id = 'synthetic-' + crypto.randomUUID();
   const path = 'preview/razorpay-events/' + digest('id:' + id) + '.json';
@@ -120,9 +118,18 @@ async function run() {
     assert.ok(result?.stream, 'Private preview receipt missing');
     return new Response(result.stream).json();
   }
+  // Simulate a write outage for this ID, then retry through the real SDK.
+  const outage = { get: blobs.get, async put() { throw Error('offline'); } };
+  await withServer(() => outage, async post => {
+    await post(id, body, 503);
+  });
   await withServer(undefined, async post => {
     await post(id, body, 400, sig + '0');
-    assert.equal((await post(id, body, 200)).duplicate, false);
+    assert.equal(await blobs.get(path, { access: 'private', useCache: false }), null);
+    console.log('PASS OIDC-only preview, no receipt after outage or invalid signature');
+    const race = await Promise.all([post(id, body, 200), post(id, body, 200)]);
+    assert.deepEqual(race.map(r => r.duplicate).sort(), [false, true]);
+    console.log('PASS retry after 503 and simultaneous first deliveries to private Blob');
   });
   const first = await read();
   assert.equal(first.id, id);
