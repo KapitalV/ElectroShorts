@@ -82,7 +82,8 @@ function readBody(req, limit = 1024 * 1024) {
 }
 
 function safeEqualHex(a, b) {
-  if (!/^[a-f0-9]+$/i.test(a || '') || !/^[a-f0-9]+$/i.test(b || '')) return false;
+  const isDigest = value => typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value);
+  if (!isDigest(a) || !isDigest(b)) return false;
   const left = Buffer.from(a, 'hex');
   const right = Buffer.from(b, 'hex');
   return left.length === right.length && crypto.timingSafeEqual(left, right);
@@ -105,25 +106,77 @@ async function razorpayRequest(endpoint, options = {}) {
   return payload;
 }
 
-async function handleApi(req, res, pathname) {
+const trackedSubscriptions = new Set([
+  'subscription.activated', 'subscription.charged', 'subscription.pending',
+  'subscription.halted', 'subscription.cancelled', 'subscription.completed'
+]);
+
+function sha256(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+async function storeReceipt(blobs, receipt) {
+  // A retry must never replace the first receipt. Keep previews out of the live prefix.
+  const prefix = process.env.VERCEL_ENV === 'preview' ? 'preview/' : '';
+  const key = receipt.id ? sha256('id:' + receipt.id) : 'body-' + receipt.body_sha256;
+  const pathname = prefix + 'razorpay-events/' + key + '.json';
+  const abortSignal = AbortSignal.timeout(4000);
+  try {
+    await blobs.put(pathname, JSON.stringify(receipt), {
+      access: 'private', addRandomSuffix: false, allowOverwrite: false,
+      contentType: 'application/json', abortSignal
+    });
+    return false;
+  } catch (error) {
+    // A conflict or lost response is only safe to acknowledge after a matching read.
+    const existing = await blobs.get(pathname, { access: 'private', useCache: false, abortSignal });
+    if (!existing?.stream) throw error;
+    const saved = await new Response(existing.stream).json();
+    if (saved.id !== receipt.id || saved.body_sha256 !== receipt.body_sha256 ||
+        saved.event !== receipt.event || saved.subscription_id !== receipt.subscription_id ||
+        saved.payment_id !== receipt.payment_id || saved.created_at !== receipt.created_at ||
+        !saved.received_at) throw error;
+    return true;
+  }
+}
+
+async function handleApi(req, res, pathname, loadBlobs) {
   if (req.method === 'POST' && pathname === '/api/webhooks/razorpay') {
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
-    if (!webhookSecret) return sendJson(res, 503, { error: 'Webhook is not configured.' });
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!secret?.trim()) return sendJson(res, 503, { error: 'Webhook is not configured.' });
+    const raw = await readBody(req);
+    const expected = crypto.createHmac('sha256', secret).update(raw).digest('hex');
+    if (!safeEqualHex(expected, req.headers['x-razorpay-signature'])) {
+      return sendJson(res, 400, { error: 'Invalid webhook signature.' });
+    }
+    let event;
     try {
-      const rawBody = await readBody(req);
-      const signature = req.headers['x-razorpay-signature'] || '';
-      const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
-      if (!safeEqualHex(expected, signature)) return sendJson(res, 400, { error: 'Invalid webhook signature.' });
-      const event = JSON.parse(rawBody.toString('utf8'));
-      const tracked = new Set(['subscription.activated', 'subscription.charged', 'subscription.pending', 'subscription.halted', 'subscription.cancelled', 'subscription.completed']);
-      if (tracked.has(event.event)) {
-        const line = JSON.stringify({ id: req.headers['x-razorpay-event-id'] || null, event: event.event, created_at: event.created_at, subscription_id: event.payload?.subscription?.entity?.id || null, payment_id: event.payload?.payment?.entity?.id || null, received_at: new Date().toISOString() }) + '\n';
-        await fs.promises.appendFile(path.join(BASE_DIR, 'razorpay-events.jsonl'), line, { encoding: 'utf8', flag: 'a' });
-      }
-      return sendJson(res, 200, { received: true });
-    } catch (error) {
-      console.error('Razorpay webhook processing failed:', error.message);
-      return sendJson(res, 400, { error: 'Webhook processing failed.' });
+      event = JSON.parse(raw.toString('utf8'));
+      if (typeof event?.event !== 'string' || !event.event) throw new Error();
+    } catch {
+      return sendJson(res, 400, { error: 'Invalid webhook payload.' });
+    }
+    if (!trackedSubscriptions.has(event.event)) return sendJson(res, 200, { ignored: true });
+    const subscriptionId = event.payload?.subscription?.entity?.id;
+    const paymentId = event.payload?.payment?.entity?.id ?? null;
+    if (typeof subscriptionId !== 'string' || !subscriptionId ||
+        (paymentId !== null && typeof paymentId !== 'string') || !Number.isSafeInteger(event.created_at)) {
+      return sendJson(res, 400, { error: 'Invalid subscription event.' });
+    }
+    try {
+      const duplicate = await storeReceipt(await loadBlobs(), {
+        id: req.headers['x-razorpay-event-id'] || null,
+        event: event.event,
+        created_at: event.created_at,
+        subscription_id: subscriptionId,
+        payment_id: paymentId,
+        body_sha256: sha256(raw),
+        received_at: new Date().toISOString()
+      });
+      return sendJson(res, 200, { received: true, duplicate });
+    } catch {
+      console.error('Razorpay webhook receipt could not be confirmed.');
+      return sendJson(res, 503, { error: 'Webhook storage unavailable.' });
     }
   }
 
@@ -235,7 +288,7 @@ function getNetworkAddresses() {
   return addresses;
 }
 
-const server = http.createServer((req, res) => {
+function serve(req, res, loadBlobs) {
   const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   let pathname = decodeURIComponent(urlObj.pathname);
 
@@ -260,7 +313,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith('/api/')) {
-    handleApi(req, res, pathname).then(result => {
+    handleApi(req, res, pathname, loadBlobs).then(result => {
       if (result === false) sendJson(res, 404, { error: 'Not found.' });
     }).catch(error => {
       console.error('Payment API error:', error.message);
@@ -275,6 +328,13 @@ const server = http.createServer((req, res) => {
 
   const safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
   let filePath = path.join(BASE_DIR, safePath);
+
+  // Only serve site assets. Keep server code, configuration and tests private.
+  const relative = path.relative(BASE_DIR, filePath).split(path.sep).join('/');
+  if (!/^(?:[\w-]+\.html|styles\.css|script\.js|windows-release\.js|(?:images|vid)\/.+)$/.test(relative)) {
+    res.writeHead(404);
+    return res.end('404 Not Found');
+  }
 
   fs.stat(filePath, (err, stats) => {
     if (err) {
@@ -305,9 +365,15 @@ const server = http.createServer((req, res) => {
     });
     stream.pipe(res);
   });
-});
+}
 
-server.listen(PORT, HOST, () => {
+function createServer(loadBlobs = () => import('@vercel/blob')) {
+  return http.createServer((req, res) => serve(req, res, loadBlobs));
+}
+
+if (process.env.NODE_ENV === 'test') {
+  module.exports = createServer;
+} else createServer().listen(PORT, HOST, () => {
   const networkAddrs = getNetworkAddresses();
   console.log('\n  ⚡ ElectroShorts Web Server Running\n');
   console.log(`  ➜  Local:   http://localhost:${PORT}/`);
